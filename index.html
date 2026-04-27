@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindEase AI - Mental Health & Productivity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide-react/0.263.1/lucide-react.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        .mood-btn.active { border: 2px solid #6366f1; background: #eef2ff; }
+        .nav-active { color: #6366f1; border-bottom: 2px solid #6366f1; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">MindEase AI</h1>
+        <div class="flex gap-4">
+            <button onclick="switchTab('dashboard')" class="nav-item nav-active px-3 py-1 font-medium">Dashboard</button>
+            <button onclick="switchTab('chat')" class="nav-item px-3 py-1 font-medium">Therapist</button>
+            <button onclick="switchTab('planner')" class="nav-item px-3 py-1 font-medium">Planner</button>
+            <button onclick="switchTab('friends')" class="nav-item px-3 py-1 font-medium">Friends</button>
+        </div>
+    </nav>
+
+    <main id="main-content" class="flex-grow p-4 md:p-8 max-w-6xl mx-auto w-full">
+        <!-- Dashboard / Tracker View -->
+        <section id="dashboard" class="tab-content space-y-8">
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Daily Input Card -->
+                <div class="md:col-span-2 glass-card rounded-2xl p-6 shadow-sm">
+                    <h2 class="text-xl font-semibold mb-4">Ajke Kemon Bodh Korchen?</h2>
+                    <div class="flex gap-4 mb-6 overflow-x-auto pb-2">
+                        <button class="mood-btn flex-1 min-w-[80px] p-4 rounded-xl border flex flex-col items-center gap-2 transition-all" onclick="setMood('Happy', '😊')">
+                            <span class="text-2xl">😊</span><span class="text-sm">Happy</span>
+                        </button>
+                        <button class="mood-btn flex-1 min-w-[80px] p-4 rounded-xl border flex flex-col items-center gap-2 transition-all" onclick="setMood('Neutral', '😐')">
+                            <span class="text-2xl">😐</span><span class="text-sm">Neutral</span>
+                        </button>
+                        <button class="mood-btn flex-1 min-w-[80px] p-4 rounded-xl border flex flex-col items-center gap-2 transition-all" onclick="setMood('Sad', '😔')">
+                            <span class="text-2xl">😔</span><span class="text-sm">Sad</span>
+                        </button>
+                        <button class="mood-btn flex-1 min-w-[80px] p-4 rounded-xl border flex flex-col items-center gap-2 transition-all" onclick="setMood('Anxious', '😰')">
+                            <span class="text-2xl">😰</span><span class="text-sm">Anxious</span>
+                        </button>
+                        <button class="mood-btn flex-1 min-w-[80px] p-4 rounded-xl border flex flex-col items-center gap-2 transition-all" onclick="setMood('Angry', '😡')">
+                            <span class="text-2xl">😡</span><span class="text-sm">Angry</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <textarea id="daily-summary" class="w-full p-4 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none h-32" placeholder="Ajke ki ki korlen? Summary likhun..."></textarea>
+                        <button onclick="saveDailyLog()" id="save-btn" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition-colors">Log Save Korun & AI Analysis Start Korun</button>
+                    </div>
+                </div>
+
+                <!-- Stats Sidebar -->
+                <div class="glass-card rounded-2xl p-6 shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4">Mood History (7 Days)</h2>
+                    <canvas id="moodChart" height="200"></canvas>
+                    <div class="mt-6">
+                        <h3 class="font-medium text-gray-600 mb-2">Health Tip:</h3>
+                        <p class="text-sm text-gray-500 italic" id="health-tip">"Ektu ghum r beshi kore pani khan, eta stress komate shahajjo kore."</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Insight Section -->
+            <div id="ai-insight-box" class="hidden glass-card border-l-4 border-l-indigo-500 rounded-2xl p-6 shadow-sm bg-indigo-50/30">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-indigo-600">✨</span>
+                    <h2 class="text-lg font-bold text-indigo-900">AI Health Analysis & Recommendations</h2>
+                </div>
+                <div id="ai-insight-text" class="text-gray-700 leading-relaxed space-y-2">
+                    <!-- AI response will appear here -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Chat / Therapist View -->
+        <section id="chat" class="tab-content hidden h-[calc(100vh-180px)] flex flex-col">
+            <div class="glass-card flex-grow overflow-y-auto p-4 rounded-2xl mb-4 space-y-4" id="chat-window">
+                <div class="flex justify-start">
+                    <div class="bg-indigo-100 p-3 rounded-2xl max-w-[80%] text-gray-800">
+                        Assalamu Alaikum/Hello! Ami apnar AI Therapist. Moner jekono kotha amake bolte paren.
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" class="flex-grow p-4 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Kichu bolun...">
+                <button onclick="sendMessage()" class="bg-indigo-600 text-white px-6 rounded-xl font-bold">Send</button>
+            </div>
+        </section>
+
+        <!-- Planner View -->
+        <section id="planner" class="tab-content hidden space-y-6">
+            <div class="glass-card rounded-2xl p-6">
+                <h2 class="text-xl font-bold mb-4">AI Work Planner & Project Breakdown</h2>
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="task-input" class="flex-grow p-4 rounded-xl border" placeholder="Kon kothin kaj-ti guchate hobe? (e.g. Exam preparation, Business plan)">
+                    <button onclick="generatePlan()" class="bg-purple-600 text-white px-6 rounded-xl font-bold">Plan Korun</button>
+                </div>
+                <div id="plan-output" class="space-y-4">
+                    <p class="text-gray-400 text-center py-10">Kono kajer naam likhle AI ota guchiye dibe...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Friends View -->
+        <section id="friends" class="tab-content hidden space-y-6">
+            <h2 class="text-xl font-bold mb-4">Friends' Emotional Well-being</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="friends-list">
+                <!-- Dummy Friends Data -->
+                <div class="glass-card p-4 rounded-xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-blue-200 flex items-center justify-center font-bold text-blue-700">AK</div>
+                    <div class="flex-grow">
+                        <h3 class="font-semibold">Abir Khan</h3>
+                        <p class="text-xs text-green-600 font-medium">Status: Doing Great (😊)</p>
+                    </div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                </div>
+                <div class="glass-card p-4 rounded-xl flex items-center gap-4 border-l-4 border-l-red-500">
+                    <div class="w-12 h-12 rounded-full bg-red-200 flex items-center justify-center font-bold text-red-700">SR</div>
+                    <div class="flex-grow">
+                        <h3 class="font-semibold">Sifat Rahman</h3>
+                        <p class="text-xs text-red-600 font-medium">Status: Anxious (😰)</p>
+                    </div>
+                    <div class="w-3 h-3 rounded-full bg-red-500 animate-pulse"></div>
+                </div>
+                <div class="glass-card p-4 rounded-xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-700">TJ</div>
+                    <div class="flex-grow">
+                        <h3 class="font-semibold">Tanvir Jaman</h3>
+                        <p class="text-xs text-gray-500 font-medium">Status: Stable (😐)</p>
+                    </div>
+                    <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, doc, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Constants & Setup
+        const apiKey = ""; // API Key will be injected at runtime
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mindease-dev-v1';
+
+        let currentUser = null;
+        let selectedMood = 'Neutral';
+        let moodEmoji = '😐';
+
+        // Initialize App
+        window.onload = async () => {
+            await signInAnonymously(auth);
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    currentUser = user;
+                    console.log("Logged in as:", user.uid);
+                    loadMoodChart();
+                }
+            });
+        };
+
+        // Tabs Logic
+        window.switchTab = (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('nav-active'));
+            event.target.classList.add('nav-active');
+        };
+
+        // Mood Selection
+        window.setMood = (mood, emoji) => {
+            selectedMood = mood;
+            moodEmoji = emoji;
+            document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        };
+
+        // Gemini API Helper
+        async function callGemini(prompt, systemPrompt = "You are a wise, empathetic mental health assistant.") {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            let retries = 0;
+            while(retries < 5) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (e) {
+                    retries++;
+                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, retries)));
+                }
+            }
+            return "Dukkhito, AI response e somossa hoyeche.";
+        }
+
+        // Daily Log Saving
+        window.saveDailyLog = async () => {
+            const summary = document.getElementById('daily-summary').value;
+            if(!summary) return alert("Kichu toh likhun!");
+            
+            const btn = document.getElementById('save-btn');
+            btn.disabled = true;
+            btn.innerText = "Analyzing...";
+
+            const logData = {
+                mood: selectedMood,
+                emoji: moodEmoji,
+                summary: summary,
+                timestamp: Date.now()
+            };
+
+            try {
+                // Save to Firestore
+                await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'logs'), logData);
+                
+                // Get AI Analysis
+                const analysisPrompt = `My mood today was ${selectedMood}. Here is what I did: "${summary}". Please provide a short mental health analysis, one habit advice, and a motivational message in Bengali (Latin) font. Format it nicely.`;
+                const systemPrompt = "You are a supportive mental health expert who uses data to help users improve their life. Focus on patterns and practical advice.";
+                
+                const result = await callGemini(analysisPrompt, systemPrompt);
+                
+                document.getElementById('ai-insight-box').classList.remove('hidden');
+                document.getElementById('ai-insight-text').innerText = result;
+                
+                btn.disabled = false;
+                btn.innerText = "Log Saved! (Check Insight Below)";
+                loadMoodChart();
+            } catch (error) {
+                console.error(error);
+                btn.disabled = false;
+                btn.innerText = "Error! Try Again.";
+            }
+        };
+
+        // Chatbot Logic
+        window.sendMessage = async () => {
+            const input = document.getElementById('chat-input');
+            const msg = input.value;
+            if(!msg) return;
+
+            const chatWin = document.getElementById('chat-window');
+            chatWin.innerHTML += `
+                <div class="flex justify-end">
+                    <div class="bg-indigo-600 text-white p-3 rounded-2xl max-w-[80%]">${msg}</div>
+                </div>
+            `;
+            input.value = '';
+            chatWin.scrollTop = chatWin.scrollHeight;
+
+            const response = await callGemini(msg, "You are a professional yet friendly therapist. Listen, empathize, and give psychological insights if needed. Use Bengali (Latin) for communication.");
+            
+            chatWin.innerHTML += `
+                <div class="flex justify-start">
+                    <div class="bg-indigo-100 p-3 rounded-2xl max-w-[80%] text-gray-800">${response}</div>
+                </div>
+            `;
+            chatWin.scrollTop = chatWin.scrollHeight;
+        };
+
+        // Planner Logic
+        window.generatePlan = async () => {
+            const task = document.getElementById('task-input').value;
+            if(!task) return;
+
+            const output = document.getElementById('plan-output');
+            output.innerHTML = `<p class="text-indigo-600 text-center animate-pulse">AI is breaking it down for you...</p>`;
+
+            const planPrompt = `Break down this difficult task into simple steps for someone who might be struggling mentally or with focus: "${task}". Also explain the psychology of why this task feels hard and how to overcome it. Respond in Bengali (Latin).`;
+            const result = await callGemini(planPrompt, "You are a productivity coach and psychologist. You specialize in breaking complex tasks into manageable micro-steps.");
+
+            output.innerHTML = `<div class="bg-white border p-6 rounded-xl prose max-w-none text-gray-700 whitespace-pre-wrap">${result}</div>`;
+        };
+
+        // Charts
+        function loadMoodChart() {
+            const ctx = document.getElementById('moodChart').getContext('2d');
+            // Static/Dummy data for visualization first, then fetch
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Mood Level (1-5)',
+                        data: [4, 2, 3, 5, 4, 3, 5],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true, max: 5 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
